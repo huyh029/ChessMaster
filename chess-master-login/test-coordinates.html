@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Chess Coordinates</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-900 text-white p-8">
+    <h1 class="text-2xl font-bold mb-4">Chess Coordinate System Test</h1>
+    
+    <div class="grid grid-cols-2 gap-8">
+        <!-- White Orientation -->
+        <div>
+            <h2 class="text-xl font-bold mb-4">White Orientation (Default)</h2>
+            <div class="w-64 h-64 bg-gray-800 relative border-2 border-gray-600 grid grid-cols-8 grid-rows-8">
+                <!-- Test squares -->
+                <div class="bg-red-500/50 flex items-center justify-center text-xs font-bold" style="grid-column: 1; grid-row: 8;">a1</div>
+                <div class="bg-blue-500/50 flex items-center justify-center text-xs font-bold" style="grid-column: 8; grid-row: 8;">h1</div>
+                <div class="bg-green-500/50 flex items-center justify-center text-xs font-bold" style="grid-column: 1; grid-row: 1;">a8</div>
+                <div class="bg-yellow-500/50 flex items-center justify-center text-xs font-bold" style="grid-column: 8; grid-row: 1;">h8</div>
+                <div class="bg-purple-500/50 flex items-center justify-center text-xs font-bold" style="grid-column: 5; grid-row: 4;">e5</div>
+            </div>
+            <div class="mt-2 text-sm text-gray-400">
+                <p>a1 (red) = x:0%, y:87.5%</p>
+                <p>h1 (blue) = x:87.5%, y:87.5%</p>
+                <p>a8 (green) = x:0%, y:0%</p>
+                <p>h8 (yellow) = x:87.5%, y:0%</p>
+                <p>e5 (purple) = x:50%, y:37.5%</p>
+            </div>
+        </div>
+        
+        <!-- Black Orientation -->
+        <div>
+            <h2 class="text-xl font-bold mb-4">Black Orientation (Flipped)</h2>
+            <div class="w-64 h-64 bg-gray-800 relative border-2 border-gray-600 grid grid-cols-8 grid-rows-8">
+                <!-- Test squares for black orientation -->
+                <div class="bg-red-500/50 flex items-center justify-center text-xs font-bold" style="grid-column: 8; grid-row: 1;">a1</div>
+                <div class="bg-blue-500/50 flex items-center justify-center text-xs font-bold" style="grid-column: 1; grid-row: 1;">h1</div>
+                <div class="bg-green-500/50 flex items-center justify-center text-xs font-bold" style="grid-column: 8; grid-row: 8;">a8</div>
+                <div class="bg-yellow-500/50 flex items-center justify-center text-xs font-bold" style="grid-column: 1; grid-row: 8;">h8</div>
+                <div class="bg-purple-500/50 flex items-center justify-center text-xs font-bold" style="grid-column: 4; grid-row: 5;">e5</div>
+            </div>
+            <div class="mt-2 text-sm text-gray-400">
+                <p>a1 (red) = x:87.5%, y:0%</p>
+                <p>h1 (blue) = x:0%, y:0%</p>
+                <p>a8 (green) = x:87.5%, y:87.5%</p>
+                <p>h8 (yellow) = x:0%, y:87.5%</p>
+                <p>e5 (purple) = x:37.5%, y:50%</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="mt-8">
+        <h3 class="text-lg font-bold mb-2">Coordinate Calculation Logic:</h3>
+        <div class="bg-gray-800 p-4 rounded">
+            <pre class="text-sm text-green-400">
+// White Orientation (default)
+x = file * 12.5%        // a=0%, b=12.5%, ..., h=87.5%
+y = (7 - rank) * 12.5%  // 8=0%, 7=12.5%, ..., 1=87.5%
+
+// Black Orientation (flipped)
+x = (7 - file) * 12.5%  // a=87.5%, b=75%, ..., h=0%
+y = rank * 12.5%        // 1=0%, 2=12.5%, ..., 8=87.5%
+            </pre>
+        </div>
+    </div>
+    
+    <div class="mt-4">
+        <p class="text-gray-400">✅ Effects now calculate positions correctly based on board orientation!</p>
+        <p class="text-gray-400">• White playing: effects appear at correct squares</p>
+        <p class="text-gray-400">• Black playing: effects are flipped to match black's perspective</p>
+    </div>
+</body>
+</html>

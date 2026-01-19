@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug Puzzle API</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; background: #1a1a1a; color: white; }
+        .result { margin: 10px 0; padding: 10px; border: 1px solid #333; border-radius: 4px; }
+        .success { border-color: #4CAF50; background: rgba(76, 175, 80, 0.1); }
+        .error { border-color: #f44336; background: rgba(244, 67, 54, 0.1); }
+        button { padding: 10px 20px; margin: 5px; background: #2196F3; color: white; border: none; border-radius: 4px; cursor: pointer; }
+        pre { background: #2a2a2a; padding: 10px; border-radius: 4px; overflow-x: auto; font-size: 12px; }
+    </style>
+</head>
+<body>
+    <h1>🔍 Debug Puzzle API</h1>
+    
+    <button onclick="testDirectFetch()">Test Direct Fetch</button>
+    <button onclick="testWithService()">Test With Service</button>
+    <button onclick="clearResults()">Clear</button>
+    
+    <div id="results"></div>
+
+    <script type="module">
+        const API_BASE_URL = 'http://localhost:5000/api';
+        
+        window.testDirectFetch = async function() {
+            addResult('Direct Fetch Test', 'info', 'Testing...');
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/puzzles/puzzles?limit=3`);
+                console.log('Response:', response);
+                
+                const data = await response.json();
+                console.log('Data:', data);
+                
+                addResult('Direct Fetch Test', 'success', {
+                    status: response.status,
+                    ok: response.ok,
+                    data: data
+                });
+            } catch (error) {
+                console.error('Error:', error);
+                addResult('Direct Fetch Test', 'error', error.message);
+            }
+        };
+        
+        window.testWithService = async function() {
+            addResult('Service Test', 'info', 'Testing with service...');
+            
+            try {
+                // Import the service (this is a simplified version)
+                const response = await fetch(`${API_BASE_URL}/puzzles/puzzles?limit=3`, {
+                    method: "GET",
+                    headers: {
+                        "Content-Type": "application/json",
+                        Accept: "application/json",
+                    },
+                });
+
+                const body = await response.json();
+                
+                if (!response.ok || body?.success === false) {
+                    throw new Error(body?.message || "Request failed");
+                }
+
+                // Convert to frontend format
+                const frontendPuzzles = body.data.puzzles.map(puzzle => ({
+                    id: puzzle._id,
+                    puzzleId: puzzle.puzzleId,
+                    title: generateTitle(puzzle.themes, puzzle.difficulty),
+                    difficulty: puzzle.difficulty,
+                    description: generateDescription(puzzle.themes, puzzle.moves),
+                    startFen: puzzle.fen,
+                    solution: puzzle.moves,
+                    hintSquare: getHintSquare(puzzle.moves),
+                    rating: puzzle.rating,
+                    themes: puzzle.themes,
+                    image: generatePuzzleImage(puzzle.puzzleId)
+                }));
+                
+                addResult('Service Test', 'success', {
+                    originalData: body,
+                    convertedPuzzles: frontendPuzzles
+                });
+            } catch (error) {
+                console.error('Service Error:', error);
+                addResult('Service Test', 'error', error.message);
+            }
+        };
+        
+        function generateTitle(themes, difficulty) {
+            const themeList = themes.toLowerCase().split(' ');
+            
+            if (themeList.includes('mate')) {
+                if (themeList.includes('matein1')) return 'Mate in One';
+                if (themeList.includes('matein2')) return 'Mate in Two';
+                if (themeList.includes('matein3')) return 'Mate in Three';
+                return 'Checkmate Puzzle';
+            }
+            
+            if (themeList.includes('fork')) return 'Fork Attack';
+            if (themeList.includes('pin')) return 'Pin Tactic';
+            if (themeList.includes('skewer')) return 'Skewer Move';
+            
+            return `${difficulty} Puzzle`;
+        }
+        
+        function generateDescription(themes, moves) {
+            const themeList = themes.toLowerCase().split(' ');
+            
+            if (themeList.includes('mate')) {
+                return `Find the checkmate sequence. White to move and mate.`;
+            }
+            
+            if (themeList.includes('fork')) {
+                return `Use a fork to win material. Look for a move that attacks multiple pieces.`;
+            }
+            
+            return `Find the best move for White.`;
+        }
+        
+        function getHintSquare(moves) {
+            const moveList = moves.split(' ');
+            if (moveList.length > 0) {
+                const firstMove = moveList[0];
+                if (firstMove.length >= 4) {
+                    return firstMove.substring(0, 2);
+                }
+            }
+            return 'e2';
+        }
+        
+        function generatePuzzleImage(puzzleId) {
+            const images = [
+                "https://lh3.googleusercontent.com/aida-public/AB6AXuCLlRaCaKhPf_MvWYYiHzyTyLRv2l9sRCw8yTbeIIeWHH5oVhu5KuRcWBqmGQ4O5y6MMQPi3S_uZUCpheiabffWVgnw4uhVIN0VOFczlagGGW3_LxyXFbGN_IWzGkyuPJ6Ps6hHWmlRlLskVs_2jsRJo83doa2NmfdFXNZQqBxvE2orTfRp7jWODfUkQjxZ6AtNO9xYyLANjJ9b9cgG96nA6uKv2rkbnMiRF8lmSRwshDnP_t7e5sTpe3h_VmXaxs76x7mkD0Ua4y3N",
+                "https://lh3.googleusercontent.com/aida-public/AB6AXuDTr9Fbhe_dvJyayrR9DGn5ovLblrAJ-3aWtfzMLgLJgzVcJsIDRQLrG1ObeVw0iPIB144xym1usUJL0DSYgScjPFZi_TuZUVexq98j-61R2tw9AVsTWd1uqMpyeWPnczRFjoZKmMDf40rUUE98SRPUJQH0a3GbM5JbuysAwZLFicCDqjrasVmOhdy-kPb3Zz8pI8dQuU8OQ9qtC_emquJ2E7hgQcmuwpy3Gs8UjhvyFEhNlUN8fxyh2Df6GAoKoj_u-ExNVM-aAltk"
+            ];
+            const seed = puzzleId.charCodeAt(0) % images.length;
+            return images[seed];
+        }
+        
+        window.clearResults = function() {
+            document.getElementById('results').innerHTML = '';
+        };
+        
+        function addResult(title, type, data) {
+            const resultsDiv = document.getElementById('results');
+            const resultDiv = document.createElement('div');
+            resultDiv.className = `result ${type}`;
+            
+            let content = `<h3>${title}</h3>`;
+            if (type === 'success') {
+                content += `<pre>${JSON.stringify(data, null, 2)}</pre>`;
+            } else if (type === 'error') {
+                content += `<p style="color: #f44336;">❌ ${data}</p>`;
+            } else if (type === 'info') {
+                content += `<p style="color: #2196F3;">ℹ️ ${data}</p>`;
+            }
+            
+            resultDiv.innerHTML = content;
+            resultsDiv.appendChild(resultDiv);
+        }
+    </script>
+</body>
+</html>

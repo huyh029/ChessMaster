@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Puzzle Frontend Integration</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; background: #1a1a1a; color: white; }
+        .test-section { margin: 20px 0; padding: 15px; border: 1px solid #333; border-radius: 8px; }
+        .success { border-color: #4CAF50; background: rgba(76, 175, 80, 0.1); }
+        .error { border-color: #f44336; background: rgba(244, 67, 54, 0.1); }
+        .loading { border-color: #2196F3; background: rgba(33, 150, 243, 0.1); }
+        button { padding: 10px 20px; margin: 5px; background: #2196F3; color: white; border: none; border-radius: 4px; cursor: pointer; }
+        button:hover { background: #1976D2; }
+        pre { background: #2a2a2a; padding: 10px; border-radius: 4px; overflow-x: auto; }
+    </style>
+</head>
+<body>
+    <h1>🧩 Puzzle Frontend Integration Test</h1>
+    
+    <div id="test-results"></div>
+    
+    <button onclick="runTests()">Run All Tests</button>
+    <button onclick="testGetPuzzles()">Test Get Puzzles</button>
+    <button onclick="testGetDaily()">Test Get Daily Puzzle</button>
+    <button onclick="testGetLeaderboard()">Test Get Leaderboard</button>
+
+    <script>
+        const API_BASE_URL = 'http://localhost:5000/api';
+        
+        async function request(path, options = {}) {
+            const response = await fetch(`${API_BASE_URL}${path}`, {
+                ...options,
+                headers: {
+                    "Content-Type": "application/json",
+                    Accept: "application/json",
+                    ...(options.headers ?? {}),
+                },
+            });
+
+            let body;
+            try {
+                body = await response.json();
+            } catch (err) {
+                throw new Error("Server response is not valid JSON");
+            }
+
+            if (!response.ok || body?.success === false) {
+                throw new Error(body?.message || "Request failed");
+            }
+
+            return body;
+        }
+
+        function addTestResult(title, status, data = null, error = null) {
+            const resultsDiv = document.getElementById('test-results');
+            const testDiv = document.createElement('div');
+            testDiv.className = `test-section ${status}`;
+            
+            let content = `<h3>${title}</h3>`;
+            if (status === 'success') {
+                content += `<p>✅ Success!</p>`;
+                if (data) {
+                    content += `<pre>${JSON.stringify(data, null, 2)}</pre>`;
+                }
+            } else if (status === 'error') {
+                content += `<p>❌ Error: ${error}</p>`;
+            } else if (status === 'loading') {
+                content += `<p>⏳ Loading...</p>`;
+            }
+            
+            testDiv.innerHTML = content;
+            resultsDiv.appendChild(testDiv);
+            return testDiv;
+        }
+
+        async function testGetPuzzles() {
+            const testDiv = addTestResult('Get Puzzles', 'loading');
+            try {
+                const response = await request('/puzzles/puzzles?limit=5');
+                testDiv.className = 'test-section success';
+                testDiv.innerHTML = `
+                    <h3>Get Puzzles</h3>
+                    <p>✅ Success! Got ${response.data.puzzles.length} puzzles</p>
+                    <p><strong>Sample puzzle:</strong></p>
+                    <pre>${JSON.stringify(response.data.puzzles[0], null, 2)}</pre>
+                `;
+            } catch (error) {
+                testDiv.className = 'test-section error';
+                testDiv.innerHTML = `
+                    <h3>Get Puzzles</h3>
+                    <p>❌ Error: ${error.message}</p>
+                `;
+            }
+        }
+
+        async function testGetDaily() {
+            const testDiv = addTestResult('Get Daily Puzzle', 'loading');
+            try {
+                const response = await request('/puzzles/daily');
+                testDiv.className = 'test-section success';
+                testDiv.innerHTML = `
+                    <h3>Get Daily Puzzle</h3>
+                    <p>✅ Success! Got daily puzzle</p>
+                    <p><strong>Puzzle ID:</strong> ${response.data.puzzleId}</p>
+                    <p><strong>Rating:</strong> ${response.data.rating}</p>
+                    <p><strong>Difficulty:</strong> ${response.data.difficulty}</p>
+                    <pre>${JSON.stringify(response.data, null, 2)}</pre>
+                `;
+            } catch (error) {
+                testDiv.className = 'test-section error';
+                testDiv.innerHTML = `
+                    <h3>Get Daily Puzzle</h3>
+                    <p>❌ Error: ${error.message}</p>
+                `;
+            }
+        }
+
+        async function testGetLeaderboard() {
+            const testDiv = addTestResult('Get Leaderboard', 'loading');
+            try {
+                // First get a puzzle to test leaderboard
+                const puzzlesResponse = await request('/puzzles/puzzles?limit=1');
+                if (puzzlesResponse.data.puzzles.length === 0) {
+                    throw new Error('No puzzles available to test leaderboard');
+                }
+                
+                const puzzleId = puzzlesResponse.data.puzzles[0].puzzleId;
+                const response = await request(`/puzzles/leaderboard/${puzzleId}`);
+                
+                testDiv.className = 'test-section success';
+                testDiv.innerHTML = `
+                    <h3>Get Leaderboard</h3>
+                    <p>✅ Success! Got leaderboard for puzzle ${puzzleId}</p>
+                    <p><strong>Entries:</strong> ${response.data.length}</p>
+                    <pre>${JSON.stringify(response.data, null, 2)}</pre>
+                `;
+            } catch (error) {
+                testDiv.className = 'test-section error';
+                testDiv.innerHTML = `
+                    <h3>Get Leaderboard</h3>
+                    <p>❌ Error: ${error.message}</p>
+                `;
+            }
+        }
+
+        async function runTests() {
+            document.getElementById('test-results').innerHTML = '';
+            await testGetPuzzles();
+            await testGetDaily();
+            await testGetLeaderboard();
+        }
+
+        // Auto-run tests on page load
+        window.onload = () => {
+            setTimeout(runTests, 1000);
+        };
+    </script>
+</body>
+</html>
